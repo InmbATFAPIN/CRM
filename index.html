@@ -208,7 +208,7 @@ label.f textarea{resize:vertical;min-height:58px}
    Una sola fuente: Firestore.  users/{uid}/data/{coleccion} = {items:[...], updated}
    Sin datos sembrados en el código (solo catálogos editables) ni copia propia en localStorage.
    ============================================================ */
-const VERSION = "3.3";
+const VERSION = "3.4";
 const SCHEMA = 1;
 
 /* ▼▼▼ CONFIGURACIÓN DE FIREBASE: si usas otro proyecto, reemplaza este bloque ▼▼▼ */
@@ -224,7 +224,7 @@ const firebaseConfig = {
 
 const KEYS = ["contactos","grupos","bloques","tipos","pendientes","dias","suplementos","comidas","compras",
   "cuentas","movimientos","presupuesto","deudas","metas","suscripciones",
-  "hogar","coches","kerry","salud","woops","proyectos","objetivos","ideas","publicaciones","reportes","config"];
+  "hogar","coches","kerry","salud","woops","proyectos","objetivos","ideas","publicaciones","reportes","agenda","config"];
 const DB = {}; KEYS.forEach(k => DB[k] = []);
 const meta = {};
 let fs = null, auth = null, uid = null, bajas = [], errTx = "";
@@ -434,7 +434,13 @@ function alertas(){
         ${DB.suplementos.length ? '<div class="sub">Suplementos</div>' + DB.suplementos.map(s => `<label class="chk"><input type="checkbox" data-sup="${esc(s.id)}"${(d.sup || {})[s.id] ? " checked" : ""}> ${esc(s.nombre)}</label>`).join("") : ""}</section>
       <section class="panel"><h3>Gasto rápido de hoy</h3><div class="row"><input class="campo" id="hgM" type="number" inputmode="decimal" placeholder="Monto" style="flex:1">
         <select class="campo" id="hgC" style="flex:1">${CATS.map(c => `<option value="${c}">${c}</option>`).join("")}</select><button class="btn" id="hgAdd">Registrar</button></div>
-        <p class="aviso" style="margin:8px 0 0">Se guarda en Finanzas › Movimientos como gasto de hoy.</p></section>`;
+        <p class="aviso" style="margin:8px 0 0">Se guarda en Finanzas › Movimientos como gasto de hoy.</p></section>
+      <section class="panel"><h3>Mis 3 prioridades</h3><div class="col" style="gap:6px">${[0,1,2].map(i => `<input class="campo" data-pr="${i}" value="${esc((d.prio||[])[i])}" placeholder="Prioridad ${i+1}" autocomplete="off">`).join("")}</div></section>
+      <section class="panel"><h3>Journal de cierre</h3><div class="col" style="gap:10px">
+        <label class="f">¿Fui honesto conmigo y con los demás?<textarea data-j="a" rows="2">${esc((d.j||{}).a)}</textarea></label>
+        <label class="f">¿Actué desde la tranquilidad o la reactividad?<textarea data-j="b" rows="2">${esc((d.j||{}).b)}</textarea></label>
+        <label class="f">¿Lo de hoy tiene sentido con quien quiero ser?<textarea data-j="c" rows="2">${esc((d.j||{}).c)}</textarea></label>
+        <label class="f">Tres agradecimientos<textarea data-j="g" rows="2">${esc((d.j||{}).g)}</textarea></label></div></section>`;
   }
   function clicH(e){
     if (clicFecha(e)) return; const q = s => e.target.closest(s); let b;
@@ -453,6 +459,8 @@ function alertas(){
     else if (ds.gymm != null) diaCambia(fecha, d => { d.gym = d.gym || {}; d.gym.min = num(t.value); }, true);
     else if (ds.casa) diaCambia(fecha, d => { d.casa = d.casa || {}; d.casa[ds.casa] = t.checked; }, true);
     else if (ds.sup) diaCambia(fecha, d => { d.sup = d.sup || {}; d.sup[ds.sup] = t.checked; }, true);
+    else if (ds.pr !== undefined) diaCambia(fecha, d => { d.prio = d.prio || ["","",""]; d.prio[+ds.pr] = t.value.trim(); }, true);
+    else if (ds.j) diaCambia(fecha, d => { d.j = d.j || {}; d.j[ds.j] = t.value.trim(); }, true);
   }
   MOD.hoy = {monta, pinta:pintaH};
 })();
@@ -618,7 +626,7 @@ function alertas(){
 
 /* ---------------- TIEMPO ---------------- */
 (function(){
-  let sub = "dia", mesRef = new Date();
+  let sub = "mes", mesRef = new Date();
   const H0 = 4, H1 = 24, PX = 44;
   const tipo = id => G("tipos").find(t => t.id === id);
   const color = b => (tipo(b.tipo) || {}).color || "#5f7fa8";
@@ -630,41 +638,80 @@ function alertas(){
   const durB = b => Math.max(0, mins(b.fin) - mins(b.ini));
 
   function monta(){
-    $("main").innerHTML = segHTML("tSeg",[["dia","Día"],["mes","Mes"],["areas","Áreas"],["pend","Pendientes"],["aj","Ajustes"]],sub) + '<div id="tv" class="col"></div>';
+    $("main").innerHTML = segHTML("tSeg",[["mes","Mes"],["areas","Áreas"],["pend","Pendientes"],["aj","Ajustes"]],sub) + '<div id="tv" class="col"></div>';
     $("tSeg").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; sub = b.dataset.v; document.querySelectorAll("#tSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintaT(); };
     $("tv").onclick = clicT; $("tv").onchange = cambioT;
   }
-  function pintaT(){ if (!$("tv")) return; ({dia:vDia, mes:vMes, areas:vAreas, pend:vPend, aj:vAj})[sub](); }
+  function pintaT(){ if (!$("tv")) return; (({mes:vMes, areas:vAreas, pend:vPend, aj:vAj})[sub] || vMes)(); }
 
-  function vDia(){
-    const bl = bloquesDe(fecha), d = diaDe(fecha);
-    const its = bl.map(b => ({b, s:mins(b.ini), e:Math.max(mins(b.ini) + 20, mins(b.fin))})).sort((a,b) => a.s - b.s), fin = [];
-    its.forEach(it => { let l = fin.findIndex(f => f <= it.s); if (l < 0) { l = fin.length; fin.push(it.e); } else fin[l] = it.e; it.l = l; });
-    const nl = Math.max(1, fin.length); let horas = "", bq = "";
-    for (let h = H0; h < H1; h++) horas += `<div class="h"><span>${h < 12 ? h + " am" : h === 12 ? "12 pm" : (h - 12) + " pm"}</span></div>`;
-    its.forEach(it => { const e = estado(fecha, it.b.id), top = Math.max(0, (it.s - H0*60) / 60 * PX), al = Math.max(18, (it.e - it.s) / 60 * PX - 2), w = 100 / nl;
-      bq += `<button class="tb ${e === "hecho" ? "hecho" : fuera(e) ? "no" : ""}" data-b="${esc(it.b.id)}" style="top:${top}px;height:${al}px;left:calc(${it.l * w}% + 1px);width:calc(${w}% - 2px);background:${esc(color(it.b))}"><b>${esc(it.b.ini)}</b> ${esc(it.b.titulo)}${e === "hecho" ? " ✓" : ""}</button>`; });
-    const plan = bl.reduce((s,b) => s + durB(b), 0), real = bl.filter(b => estado(fecha, b.id) === "hecho").reduce((s,b) => s + durB(b), 0), hh = m => (m/60).toFixed(1).replace(".0","") + " h";
-    const pr = d.prio || [], j = d.j || {};
-    $("tv").innerHTML = barraFecha() + `
-      <section class="panel"><div class="cabp"><h3>Agenda del día</h3><button class="btn ch pri" data-nb>Añadir bloque</button></div>
-        <div class="tl" style="height:${(H1-H0)*PX}px">${horas}<div class="ln">${bq}</div></div>
-        ${bl.length ? '<p class="aviso" style="margin:8px 0 0">Toca un bloque para marcarlo, reprogramarlo o editarlo.</p>' : '<p class="aviso" style="margin:8px 0 0">Sin bloques este día.</p>'}</section>
-      ${bl.length ? `<section class="panel"><h3>Planeado vs. real</h3><div class="tot"><div><b>${hh(plan)}</b><span>Planeado</span></div><div><b>${hh(real)}</b><span>Hecho</span></div><div><b>${plan ? Math.round(real/plan*100) : 0}%</b><span>Cumplimiento</span></div></div></section>` : ""}
-      <section class="panel"><h3>Mis 3 prioridades</h3><div class="col" style="gap:6px">${[0,1,2].map(i => `<input class="campo" data-pr="${i}" value="${esc(pr[i])}" placeholder="Prioridad ${i+1}" autocomplete="off">`).join("")}</div></section>
-      <section class="panel"><h3>Journal de cierre</h3><div class="col" style="gap:10px">
-        <label class="f">¿Fui honesto conmigo y con los demás?<textarea data-j="a" rows="2">${esc(j.a)}</textarea></label>
-        <label class="f">¿Actué desde la tranquilidad o la reactividad?<textarea data-j="b" rows="2">${esc(j.b)}</textarea></label>
-        <label class="f">¿Lo de hoy tiene sentido con quien quiero ser?<textarea data-j="c" rows="2">${esc(j.c)}</textarea></label>
-        <label class="f">Tres agradecimientos<textarea data-j="g" rows="2">${esc(j.g)}</textarea></label></div></section>`;
+  /* === agenda importada de Google Calendar (.ics) === */
+  function fechaICS(v){ const m = v.match(/(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/); if (!m) return {fecha:"",hora:"",allday:true};
+    return {fecha: m[1]+"-"+m[2]+"-"+m[3], hora: m[4] ? m[4]+":"+m[5] : "", allday: !m[4]}; }
+  const DOWICS = {SU:0,MO:1,TU:2,WE:3,TH:4,FR:5,SA:6};
+  function parseICS(txt){
+    const L = txt.replace(/\r\n/g,"\n").replace(/\n[ \t]/g,"").split("\n"); const evs = []; let e = null;
+    for (const ln of L){
+      if (ln === "BEGIN:VEVENT") e = {};
+      else if (ln === "END:VEVENT"){ if (e && e.f0) evs.push(e); e = null; }
+      else if (e){ const i = ln.indexOf(":"); if (i < 0) continue; const nom = ln.slice(0,i).split(";")[0], val = ln.slice(i+1);
+        if (nom === "SUMMARY") e.titulo = val.replace(/\\,/g,",").replace(/\\;/g,";").replace(/\\n/gi,"  ").replace(/\\\\/g,"\\");
+        else if (nom === "DTSTART"){ const d = fechaICS(val); e.f0 = d.fecha; e.hora = d.hora; e.allday = d.allday; }
+        else if (nom === "DTEND") e.fin = fechaICS(val).hora;
+        else if (nom === "RRULE") e.rrule = val;
+      }
+    }
+    return evs;
+  }
+  function ocurreEn(ev, ini, fin){
+    const out = []; if (!ev.f0) return out;
+    if (!ev.rrule){ if (ev.f0 >= ini && ev.f0 <= fin) out.push(ev.f0); return out; }
+    const R = {}; ev.rrule.split(";").forEach(p => { const [k,v] = p.split("="); R[k] = v; });
+    const freq = R.FREQ, intr = Math.max(1, parseInt(R.INTERVAL||"1",10)), until = R.UNTIL ? fechaICS(R.UNTIL).fecha : "", cuenta = R.COUNT ? parseInt(R.COUNT,10) : 0;
+    let n = 0, guard = 0;
+    const emit = s => { if (until && s > until) return false; if (s >= ini && s <= fin) out.push(s); n++; return !cuenta || n < cuenta; };
+    if (freq === "WEEKLY"){ const dias = (R.BYDAY ? R.BYDAY.split(",").map(x=>DOWICS[x.slice(-2)]) : [fechaDe(ev.f0).getDay()]).sort();
+      let wk = lunesDe(ev.f0);
+      while (wk <= fin && guard++ < 520){ for (const dw of dias){ const s = mas(wk, (dw+6)%7); if (s >= ev.f0 && emit(s) === false) return out; } wk = mas(wk, 7*intr); } return out; }
+    if (freq === "DAILY"){ let s = ev.f0; while (s <= fin && guard++ < 1200){ if (emit(s) === false) return out; s = mas(s, intr); } return out; }
+    if (freq === "MONTHLY"){ let d = fechaDe(ev.f0); while (iso(d) <= fin && guard++ < 240){ const s = iso(d); if (s >= ev.f0 && emit(s) === false) return out; d = new Date(d.getFullYear(), d.getMonth()+intr, d.getDate()); } return out; }
+    if (freq === "YEARLY"){ let d = fechaDe(ev.f0); while (iso(d) <= fin && guard++ < 60){ const s = iso(d); if (s >= ev.f0 && emit(s) === false) return out; d = new Date(d.getFullYear()+intr, d.getMonth(), d.getDate()); } return out; }
+    if (ev.f0 >= ini && ev.f0 <= fin) out.push(ev.f0); return out;
+  }
+  function actividadesDia(s){
+    const out = [];
+    DB.agenda.forEach(ev => { if (ocurreEn(ev, s, s).length) out.push({hora:ev.hora||"", titulo:ev.titulo||"(sin título)", origen:"gcal"}); });
+    bloquesDe(s).forEach(b => out.push({hora:b.ini||"", titulo:b.titulo, origen:"cockpit", id:b.id}));
+    return out.sort((a,b) => (a.hora||"99").localeCompare(b.hora||"99"));
   }
   function vMes(){
     const y = mesRef.getFullYear(), m = mesRef.getMonth(), ult = new Date(y, m+1, 0).getDate(), pad = (new Date(y, m, 1).getDay() + 6) % 7, h = hoy();
+    const ini = iso(new Date(y,m,1)), fin = iso(new Date(y,m,ult)), cnt = {};
+    DB.agenda.forEach(ev => ocurreEn(ev, ini, fin).forEach(s => cnt[s] = (cnt[s]||0) + 1));
     let c = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(d => `<div class="dw">${d}</div>`).join("") + "<div></div>".repeat(pad);
-    for (let d = 1; d <= ult; d++) { const s = iso(new Date(y, m, d)), bl = bloquesDe(s), cs = [...new Set(bl.map(color))].slice(0,4);
-      c += `<button class="dc${s === h ? " hoy" : ""}" data-dia="${s}">${d}<span>${cs.map(x => `<i style="background:${esc(x)}"></i>`).join(" ")}</span>${bl.length ? `<small>${bl.length} act.</small>` : ""}</button>`; }
+    for (let d = 1; d <= ult; d++) { const s = iso(new Date(y, m, d)), n = (cnt[s]||0) + bloquesDe(s).length;
+      const carga = n===0 ? "var(--muted)" : n<=2 ? "var(--ok)" : n<=4 ? "var(--warn)" : "var(--bad)";
+      c += `<button class="dc${s === h ? " hoy" : ""}" data-dia="${s}" style="align-items:center;gap:1px">${d}${n ? `<b style="font-family:var(--display);font-size:17px;color:${carga}">${n}</b>` : '<span class="aviso" style="font-size:9px">—</span>'}</button>`; }
+    const imp = DB.agenda.length;
     $("tv").innerHTML = `<div class="fecha"><button class="cu" data-mes="-1" aria-label="Mes anterior">‹</button><b>${MESES[m]} ${y}</b><button class="cu" data-mes="1" aria-label="Mes siguiente">›</button><button class="btn ch" data-mes="0">Hoy</button></div>
-      <section class="panel"><div class="mes">${c}</div><p class="aviso" style="margin:8px 0 0">Toca un día para abrir su agenda por horas.</p></section>`;
+      <section class="panel"><div class="mes">${c}</div><p class="aviso" style="margin:8px 0 0">El número es cuántas actividades tienes planeadas ese día (verde ligero, ámbar cargado, rojo muy lleno). Toca un día para ver la lista.</p></section>
+      <section class="panel"><h3>Tu Google Calendar</h3>
+        <p class="aviso" style="margin:0 0 10px">${imp ? imp + " evento(s) importado(s)" + (cfg().agendaImport ? " · última importación " + esc(cfg().agendaImport) : "") + "." : "Aún no importas tu calendario. En Google Calendar (computadora): Configuración → Importar y exportar → Exportar; sube aquí el archivo .ics."}</p>
+        <input type="file" id="icsFile" accept=".ics,text/calendar" hidden>
+        <div class="row"><button class="btn pri" id="icsBtn">Importar .ics de Google Calendar</button>${imp ? '<button class="btn peligro" data-icsdel>Borrar importados</button>' : ""}</div></section>`;
+    $("icsBtn").onclick = () => $("icsFile").click();
+    $("icsFile").onchange = ev => { const f = ev.target.files[0]; if (!f) return; const rd = new FileReader();
+      rd.onload = () => { try { const evs = parseICS(String(rd.result)); if (!evs.length) { toast("No se encontraron eventos en el archivo"); return; }
+          DB.agenda = evs.map((x,i) => ({id:"a"+i, titulo:x.titulo||"", f0:x.f0, hora:x.hora||"", fin:x.fin||"", allday:!!x.allday, rrule:x.rrule||""}));
+          cfgCambia(c => c.agendaImport = hoy(), true); if (guardar("agenda")) toast(evs.length + " eventos importados"); }
+        catch(err){ toast("No se pudo leer el archivo"); } };
+      rd.readAsText(f); };
+  }
+  function hojaDia(s){
+    const acts = actividadesDia(s);
+    abrir(cabeza(fLarga(s)) + (acts.length ? `<div class="aviso">${acts.length} actividad(es) planeada(s)</div><div class="lista">` + acts.map(a => `<div class="lin2"><span class="tx"><b>${esc(a.titulo)}</b><small>${a.hora?esc(a.hora)+" · ":""}${a.origen==="gcal"?"Google Calendar":"Bloque del cockpit"}</small></span>${a.origen==="cockpit"?`<button class="btn ch${estado(s,a.id)==="hecho"?" pri":""}" data-done="${esc(a.id)}">${estado(s,a.id)==="hecho"?"✓ hecho":"marcar"}</button>`:""}</div>`).join("") + "</div>" : '<div class="vacio">Sin actividades planeadas este día.</div>')
+      + `<div class="row" style="margin-top:4px"><span style="flex:1"></span><button class="btn" data-addbloque>Añadir bloque de planeación</button></div>`);
+    $("capa").querySelectorAll("[data-done]").forEach(btn => btn.onclick = () => { const id = btn.dataset.done; diaCambia(s, d => { d.est = d.est || {}; if (d.est[id]==="hecho") delete d.est[id]; else d.est[id]="hecho"; }, true); hojaDia(s); });
+    $("capa").querySelector("[data-addbloque]").onclick = () => { fecha = s; hojaBloque(null, {rep:"unico", fecha:s}); };
   }
   function horasArea(ini, fin){ const h = {}; AREAS.forEach(a => h[a[0]] = 0);
     for (let s = ini; s <= fin; s = mas(s,1)) bloquesDe(s).forEach(b => { if (b.area && estado(s, b.id) === "hecho") h[b.area] += durB(b); });
@@ -772,7 +819,8 @@ function alertas(){
     if (b = q("[data-b]")) hojaAccion(b.dataset.b);
     else if (q("[data-nb]")) hojaBloque(null, sub === "aj" ? {rep:"semanal"} : null);
     else if (b = q("[data-eb]")) hojaBloque(b.dataset.eb);
-    else if (b = q("[data-dia]")) { fecha = b.dataset.dia; sub = "dia"; document.querySelectorAll("#tSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "dia")); pintaT(); }
+    else if (b = q("[data-dia]")) hojaDia(b.dataset.dia);
+    else if (q("[data-icsdel]")) { DB.agenda = []; cfgCambia(c => c.agendaImport = "", true); if (guardar("agenda")) toast("Importados borrados"); }
     else if (b = q("[data-mes]")) { const n = +b.dataset.mes; mesRef = n ? new Date(mesRef.getFullYear(), mesRef.getMonth() + n, 1) : new Date(); pintaT(); }
     else if (q("[data-pa]")) { const tx = $("pTx").value.trim(); if (!tx) { toast("Escribe el pendiente"); return; }
       const lim = (v,a,z,d) => Math.min(z, Math.max(a, parseInt(v, 10) || d));
@@ -784,9 +832,7 @@ function alertas(){
     else if (q("[data-json]")) descarga("actividades_" + hoy() + ".json", JSON.stringify({exportado:new Date().toISOString(), bloques:DB.bloques, tipos:G("tipos"), pendientes:DB.pendientes, dias:DB.dias}, null, 2), "application/json");
   }
   function cambioT(e){ const t = e.target, ds = t.dataset;
-    if (ds.pr !== undefined) diaCambia(fecha, d => { d.prio = d.prio || ["","",""]; d.prio[+ds.pr] = t.value.trim(); }, true);
-    else if (ds.j) diaCambia(fecha, d => { d.j = d.j || {}; d.j[ds.j] = t.value.trim(); }, true);
-    else if (ds.pok) { const p = DB.pendientes.find(x => x.id === ds.pok); if (p) { p.ok = t.checked; guardar("pendientes"); } }
+    if (ds.pok) { const p = DB.pendientes.find(x => x.id === ds.pok); if (p) { p.ok = t.checked; guardar("pendientes"); } }
     else if (ds.ing) cfgCambia(c => { c.ingreso = c.ingreso || {}; c.ingreso[ds.ing] = num(t.value); }, true);
     else if (ds.tc !== undefined) { propio("tipos")[+ds.tc].color = t.value; guardar("tipos", true); }
     else if (ds.tn !== undefined) { const v = t.value.trim(); if (v) { propio("tipos")[+ds.tn].nombre = v; guardar("tipos", true); } }
