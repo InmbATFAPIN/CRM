@@ -208,7 +208,7 @@ label.f textarea{resize:vertical;min-height:58px}
    Una sola fuente: Firestore.  users/{uid}/data/{coleccion} = {items:[...], updated}
    Sin datos sembrados en el código (solo catálogos editables) ni copia propia en localStorage.
    ============================================================ */
-const VERSION = "3.1";
+const VERSION = "3.3";
 const SCHEMA = 1;
 
 /* ▼▼▼ CONFIGURACIÓN DE FIREBASE: si usas otro proyecto, reemplaza este bloque ▼▼▼ */
@@ -224,7 +224,7 @@ const firebaseConfig = {
 
 const KEYS = ["contactos","grupos","bloques","tipos","pendientes","dias","suplementos","comidas","compras",
   "cuentas","movimientos","presupuesto","deudas","metas","suscripciones",
-  "hogar","coches","kerry","salud","woops","proyectos","ideas","publicaciones","reportes","config"];
+  "hogar","coches","kerry","salud","woops","proyectos","objetivos","ideas","publicaciones","reportes","config"];
 const DB = {}; KEYS.forEach(k => DB[k] = []);
 const meta = {};
 let fs = null, auth = null, uid = null, bajas = [], errTx = "";
@@ -239,6 +239,19 @@ const DEF = {
     {id:"h3",nombre:"Subir el garrafón",freq:"cada",cada:3,ultimo:""},{id:"h4",nombre:"Limpiar cocina, tarja, mesa y refri",freq:"cada",cada:7,ultimo:""},
     {id:"h5",nombre:"Lavandería",freq:"semana",veces:2}],
   woops: [{id:"1",nombre:"Oficina Familiar",nota:""},{id:"2",nombre:"Cuerpo y mente",nota:""},{id:"3",nombre:"Red e identidad",nota:""},{id:"4",nombre:"Vida autónoma",nota:""}],
+  objetivos: [
+    {id:"o1",titulo:"Escribir 4 artículos científicos",area:"Académico",metrica:"Artículos terminados",unidad:"artículos",base:0,meta:4,actual:0,dir:"up",cadencia:"mensual",auto:"",porque:"Posicionarme como experto en vivienda"},
+    {id:"o2",titulo:"Patrimonio por trabajo propio",area:"Dinero",metrica:"Ingreso propio acumulado (12 meses)",unidad:"$",base:0,meta:0,actual:0,dir:"up",cadencia:"mensual",auto:"ingreso_propio",porque:"Ingresos que no dependan de la inmobiliaria"},
+    {id:"o3",titulo:"Dormir mejor",area:"Cuerpo",metrica:"Sueño promedio (7 días)",unidad:"h",base:0,meta:7.5,actual:0,dir:"up",cadencia:"semanal",auto:"sueno",porque:""},
+    {id:"o4",titulo:"Comer más sano",area:"Cuerpo",metrica:"Comidas completas por día (7 días)",unidad:"/día",base:0,meta:2.5,actual:0,dir:"up",cadencia:"semanal",auto:"comidas",porque:""},
+    {id:"o5",titulo:"Ser más fit",area:"Cuerpo",metrica:"Sesiones de gym (7 días)",unidad:"/sem",base:0,meta:3,actual:0,dir:"up",cadencia:"semanal",auto:"gym",porque:""},
+    {id:"o6",titulo:"Viaje a Colombia (coloquio)",area:"Red / academia",metrica:"Hitos cumplidos (abstract, aceptación, vuelos, ahorro)",unidad:"de 4",base:0,meta:4,actual:0,dir:"up",cadencia:"bimensual",auto:"",porque:""},
+    {id:"o7",titulo:"Participar en Rizoma, CJUD y Fotosíntesis",area:"Red",metrica:"Actividades en el periodo",unidad:"act.",base:0,meta:3,actual:0,dir:"up",cadencia:"d21",auto:"",porque:""},
+    {id:"o8",titulo:"Mejorar presencia en redes",area:"Marca",metrica:"Publicaciones del mes",unidad:"/mes",base:0,meta:2,actual:0,dir:"up",cadencia:"quincenal",auto:"posts",porque:"Prefiere video/radio"},
+    {id:"o9",titulo:"Eficientar la inmobiliaria",area:"Inmobiliaria",metrica:"Horas por semana",unidad:"h/sem",base:14,meta:7,actual:0,dir:"down",cadencia:"mensual",auto:"horas_of",porque:"Menos horas, mejores resultados"},
+    {id:"o10",titulo:"Casa más ordenada",area:"Hogar",metrica:"Tareas de casa cumplidas (7 días)",unidad:"%",base:0,meta:80,actual:0,dir:"up",cadencia:"semanal",auto:"casa",porque:""},
+    {id:"o11",titulo:"Mejor apariencia",area:"Hogar",metrica:"Rutinas de arreglo en la semana",unidad:"/sem",base:0,meta:3,actual:0,dir:"up",cadencia:"semanal",auto:"",porque:""}
+  ],
   comidas: [
     {id:"D1",t:"D",nombre:"Huevos revueltos + pan integral + leche",prot:30,kcal:480},{id:"D2",t:"D",nombre:"Avena con leche, plátano y nueces",prot:20,kcal:420},
     {id:"D3",t:"D",nombre:"Licuado proteico",prot:28,kcal:500},{id:"D4",t:"D",nombre:"Quesadillas + huevo + frijoles",prot:35,kcal:520},
@@ -839,9 +852,10 @@ function alertas(){
       <div class="dos"><label class="f">Monto<input id="vM" type="number" inputmode="decimal"></label><label class="f">Fecha<input id="vF" type="date" value="${hoy()}"></label></div>
       <label class="f">Categoría<select id="vC">${CATS.map(c => `<option>${c}</option>`).join("")}</select></label>
       <label class="f">Cuenta (alias, opcional)<select id="vCu"><option value="">—</option>${DB.cuentas.map(c => `<option>${esc(c.alias)}</option>`).join("")}</select></label>
+      <label class="f">Fuente (para medir tu patrimonio propio)<select id="vFu"><option value="otro">Otro</option><option value="propio">Trabajo propio (consultoría, flipping, Observatorio)</option><option value="inmobiliaria">Inmobiliaria</option></select></label>
       <label class="f">Nota (opcional)<input id="vN" autocomplete="off"></label>
       <div class="row"><span style="flex:1"></span><button class="btn pri" id="vOk">Guardar</button></div>`);
-    $("vOk").onclick = () => { const m = num($("vM").value); if (!m) { toast("Escribe el monto"); return; } DB.movimientos.push({id:nid(), tipo:$("vT").value, monto:m, fecha:$("vF").value, cat:$("vC").value, cuenta:$("vCu").value, nota:$("vN").value.trim()}); cerrar(); if (guardar("movimientos")) toast("Movimiento guardado"); };
+    $("vOk").onclick = () => { const m = num($("vM").value); if (!m) { toast("Escribe el monto"); return; } DB.movimientos.push({id:nid(), tipo:$("vT").value, monto:m, fecha:$("vF").value, cat:$("vC").value, cuenta:$("vCu").value, fuente:$("vFu").value, nota:$("vN").value.trim()}); cerrar(); if (guardar("movimientos")) toast("Movimiento guardado"); };
   }
   function hojaDeuda(){
     abrir(cabeza("Nueva deuda") + `<label class="f">Alias<input id="dA" placeholder="Laptop Mercado Pago" autocomplete="off"></label>
@@ -879,7 +893,7 @@ function alertas(){
     const cta = DB.cuentas.map(c => ({Alias:c.alias, Institución:c.institucion||"", Tipo:TIPO[c.tipo]||c.tipo, Objetivo:c.objetivo||"", Saldo:num(c.saldo), Corte:c.corte||""}));
     const tengo = sumaCta("debito")+sumaCta("ahorro")+sumaCta("inversion"), debo = sumaCta("credito");
     cta.push({}, {Alias:"TENGO", Saldo:tengo}, {Alias:"DEBO", Saldo:debo}, {Alias:"NETO", Saldo:tengo-debo});
-    const mov = DB.movimientos.slice().sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")).map(x => ({Fecha:x.fecha, Tipo:x.tipo, Monto:num(x.monto), Categoría:x.cat, Cuenta:x.cuenta||"", Nota:x.nota||""}));
+    const mov = DB.movimientos.slice().sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")).map(x => ({Fecha:x.fecha, Tipo:x.tipo, Monto:num(x.monto), Categoría:x.cat, Fuente:x.fuente||"", Cuenta:x.cuenta||"", Nota:x.nota||""}));
     const ded = DB.deudas.map(d => ({Alias:d.alias, Saldo:num(d.saldo), Mensualidad:num(d.mensualidad), "Meses restantes":num(d.restantes)}));
     const met = DB.metas.map(m => ({Meta:m.nombre, Objetivo:num(m.objetivo), Aportado:num(m.aportado), Fecha:m.fecha||""}));
     const wb = XLSX.utils.book_new();
@@ -1076,15 +1090,79 @@ function alertas(){
 
 /* ---------------- CONSEJO (gobierno + exportación) ---------------- */
 (function(){
-  let ref = hoy();
+  let ref = hoy(), sub = "semana";
   const rango = () => { const l = lunesDe(ref); return {ini:l, fin:mas(l,6)}; };
-  function monta(){ $("main").innerHTML = '<div id="cv" class="col"></div>'; $("cv").onclick = clicC; $("cv").onchange = cambioC; }
-  function pintaC(){
-    if (!$("cv")) return; const r = rango(), c = cfg(), sat = c.satis || {};
+  function monta(){ $("main").innerHTML = segHTML("kSeg",[["semana","Semana"],["metas","Metas 12m"]],sub) + '<div id="cv" class="col"></div>';
+    $("kSeg").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; sub = b.dataset.v; document.querySelectorAll("#kSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintaC(); };
+    $("cv").onclick = clicC; $("cv").onchange = cambioC; }
+  function pintaC(){ if (!$("cv")) return; sub === "metas" ? vMetas() : vSemana(); }
+
+  /* === objetivos a 12 meses (auto-enlazados a los demás módulos) === */
+  const CADD = {semanal:7, quincenal:15, d21:21, mensual:30, bimensual:60};
+  const CADN = {semanal:"Semanal", quincenal:"Quincenal", d21:"Cada 21 días", mensual:"Mensual", bimensual:"Bimensual"};
+  const AUTOS = [["","Manual (lo anotas tú)"],["sueno","Sueño · de Hoy"],["comidas","Comidas completas · de Hoy"],["gym","Gym · de Hoy"],["casa","Tareas de casa · de Hoy"],["posts","Publicaciones · de Social"],["horas_of","Horas inmobiliaria · de Tiempo"],["ingreso_propio","Ingreso propio · de Finanzas"]];
+  function valorAuto(clave){
+    const h = hoy(), last7 = () => { const a=[]; for (let i=0;i<7;i++) a.push(mas(h,-i)); return a; };
+    if (clave==="sueno"||clave==="comidas"){ const vals = last7().map(s=>diaDe(s)).map(d=>d&&d[clave]!=null?+d[clave]:null).filter(v=>v!=null); return vals.length ? +(vals.reduce((x,y)=>x+y,0)/vals.length).toFixed(1) : 0; }
+    if (clave==="gym") return last7().filter(s=>{const d=diaDe(s);return d&&d.gym&&d.gym.si;}).length;
+    if (clave==="casa"){ const td=G("hogar").filter(x=>x.freq==="diario"); if(!td.length) return 0; let done=0,tot=0; last7().forEach(s=>{const c=(diaDe(s).casa)||{}; td.forEach(t=>{tot++; if(c[t.id]) done++;});}); return tot?Math.round(done/tot*100):0; }
+    if (clave==="posts"){ const m=mesDe(h); return DB.publicaciones.filter(p=>mesDe(p.fecha||"")===m).length; }
+    if (clave==="horas_of"){ const l=lunesDe(h), hm=window.T_horasArea?window.T_horasArea(l,mas(l,6)):{}; return +(((hm.oficina_familiar||0)/60).toFixed(1)); }
+    if (clave==="ingreso_propio"){ const desde=mas(h,-365); return DB.movimientos.filter(x=>x.tipo==="ingreso"&&x.fuente==="propio"&&(x.fecha||"")>=desde).reduce((s,x)=>s+num(x.monto),0); }
+    return 0;
+  }
+  const valorActual = o => o.auto ? valorAuto(o.auto) : num(o.actual);
+  const proxRev = o => o.ultimaRev ? mas(o.ultimaRev, CADD[o.cadencia]||7) : hoy();
+  function pctObj(o, a){ const b=num(o.base), m=num(o.meta); if (m===b) return 0; const p = o.dir==="down" ? (b-a)/(b-m) : (a-b)/(m-b); return Math.max(0, Math.min(100, Math.round(p*100))); }
+  const enMeta = (o,a) => { const m=num(o.meta); return o.dir==="down" ? (a>0 && a<=m) : (m>0 && a>=m); };
+  const fmtVal = v => (Math.round(v*10)/10).toLocaleString("es-MX");
+  /* === sesiones de revisión para Google Calendar (sin servidor) === */
+  const CRRULE = {semanal:"FREQ=WEEKLY", quincenal:"FREQ=WEEKLY;INTERVAL=2", d21:"FREQ=WEEKLY;INTERVAL=3", mensual:"FREQ=MONTHLY", bimensual:"FREQ=MONTHLY;INTERVAL=2"};
+  const baseDom = () => mas(lunesDe(hoy()), 6);                 // próximo domingo (día del Consejo)
+  function sesiones(){ const obs = G("objetivos");
+    return Object.keys(CADN).map(cad => { const list = obs.filter(o => o.cadencia === cad);
+      return list.length ? {cad, titulo:"Revisión " + CADN[cad].toLowerCase() + " · Consejo", rrule:CRRULE[cad], objetivos:list} : null; }).filter(Boolean);
+  }
+  function gcalURL(s){ const d = baseDom().replace(/-/g,"");
+    const det = "Objetivos a revisar en el cockpit:\n" + s.objetivos.map(o => "• " + o.titulo).join("\n") + "\n\nAbre Consejo › Metas 12m.";
+    const p = new URLSearchParams({action:"TEMPLATE", text:s.titulo, dates:d+"T200000/"+d+"T204500", details:det, recur:"RRULE:"+s.rrule});
+    return "https://calendar.google.com/calendar/render?" + p.toString();
+  }
+  function icsTexto(){ const d = baseDom().replace(/-/g,""), stamp = new Date().toISOString().replace(/[-:]/g,"").split(".")[0] + "Z";
+    const esc2 = t => String(t).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+    let L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Cockpit de Vida//Consejo//ES","CALSCALE:GREGORIAN"];
+    sesiones().forEach(s => { const det = "Objetivos a revisar:\n" + s.objetivos.map(o => "- " + o.titulo).join("\n");
+      L.push("BEGIN:VEVENT","UID:cockpit-"+s.cad+"-"+d+"@cockpit","DTSTAMP:"+stamp,"DTSTART:"+d+"T200000","DTEND:"+d+"T204500","RRULE:"+s.rrule,
+        "SUMMARY:"+esc2(s.titulo),"DESCRIPTION:"+esc2(det),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Revisión del Consejo","TRIGGER:-P1D","END:VALARM","END:VEVENT"); });
+    L.push("END:VCALENDAR"); return L.join("\r\n");
+  }
+  function panelCalendar(){ const ss = sesiones(); if (!ss.length) return "";
+    return `<section class="panel"><h3>Recordatorios en Google Calendar</h3>
+      <p class="aviso" style="margin:0 0 10px">Crea tus sesiones de revisión como eventos que se repiten; Google Calendar te manda la notificación al celular. Hazlo una vez; si cambias un ritmo, vuelve a agregarlo.</p>
+      <div class="col" style="gap:6px">${ss.map(s => `<a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(gcalURL(s))}">Agregar al calendario · ${esc(CADN[s.cad])} (${s.objetivos.length})</a>`).join("")}</div>
+      <button class="btn w" style="margin-top:8px" data-ics>Descargar .ics con todas las revisiones</button></section>`;
+  }
+  function vMetas(){
+    const fin = mas(lunesDe(hoy()),6), obs = G("objetivos"), due = obs.filter(o=>proxRev(o)<=fin);
+    const card = o => { const a=valorActual(o), p=pctObj(o,a), em=enMeta(o,a);
+      return `<div class="panel" style="padding:12px"><div class="cabp" style="margin-bottom:6px"><h3 style="font-size:14px">${esc(o.titulo)}</h3><button class="btn ch" data-obe="${esc(o.id)}">Editar</button></div>
+        <div class="aviso" style="margin:0 0 6px">${esc(o.area||"")}${o.metrica?" · "+esc(o.metrica):""}${o.auto?" · automático":""}</div>
+        <div class="lin2" style="border:0;padding:0"><span class="tx"><b style="font-family:var(--display);font-size:18px">${esc(fmtVal(a))}</b> <span class="aviso">${esc(o.unidad||"")} · meta ${o.dir==="down"?"≤ ":""}${esc(o.meta)}</span></span><span class="mon" style="color:${em?"var(--ok)":"var(--soft)"}">${em?"✓ en meta":p+"%"}</span></div>
+        <div class="barra" style="margin-top:6px"><i style="width:${p}%;background:${em?"var(--ok)":"var(--navy)"}"></i></div>
+        <div class="row" style="margin-top:8px"><span class="aviso" style="flex:1">${esc(CADN[o.cadencia]||"")} · próxima revisión ${esc(fCorta(proxRev(o)))}</span><button class="btn ch pri" data-obr="${esc(o.id)}">Revisar</button></div></div>`; };
+    $("cv").innerHTML = `
+      <section class="panel"><h3>Revisiones que tocan esta semana</h3>${due.length ? '<div class="lista">' + due.map(o=>`<div class="lin2"><span class="tx"><b>${esc(o.titulo)}</b><small>${esc(CADN[o.cadencia])} · desde ${esc(fCorta(proxRev(o)))}</small></span><button class="btn ch pri" data-obr="${esc(o.id)}">Revisar</button></div>`).join("") + "</div>" : '<div class="aviso">Nada pendiente de revisar esta semana. Vas al día.</div>'}</section>
+      <div class="row"><button class="btn pri" data-obn>Nueva meta</button><span class="aviso">${obs.filter(o=>enMeta(o,valorActual(o))).length} de ${obs.length} objetivos en meta</span></div>
+      ${panelCalendar()}
+      ${obs.map(card).join("")}`;
+  }
+  function vSemana(){
+    const r = rango(), c = cfg(), sat = c.satis || {};
     let sinCk = []; for (let s = r.ini; s <= r.fin; s = mas(s,1)) if (!tieneCheckin(DB.dias.find(x => x.id === s))) sinCk.push(fCorta(s));
     const hist = DB.reportes.slice().sort((a,b) => (b.generado||"").localeCompare(a.generado||""));
     $("cv").innerHTML = `<div class="fecha"><button class="cu" data-cs="-7" aria-label="Semana anterior">‹</button><b style="font-size:14px">Semana ${esc(fCorta(r.ini))} – ${esc(fCorta(r.fin))}</b><button class="cu" data-cs="7" aria-label="Semana siguiente">›</button><button class="btn ch" data-cs="0">Hoy</button></div>
       ${sinCk.length ? `<div class="alerta v">⚠️ ${sinCk.length} día(s) sin check-in: ${esc(sinCk.join(", "))}. El reporte lo indicará.</div>` : `<div class="alerta" style="border-left-color:var(--ok)">✓ Semana completa de check-ins.</div>`}
+      ${(function(){ const d = G("objetivos").filter(o=>proxRev(o)<=r.fin).length; return d ? `<div class="alerta">🧭 ${d} objetivo(s) por revisar esta semana — ábrelos en «Metas 12m».</div>` : ""; })()}
       <section class="panel"><h3>Satisfacción semanal (1 a 10)</h3>${SATIS.map(s => `<div class="sat"><label>${s[1]}</label><input type="range" min="1" max="10" value="${sat[s[0]]||5}" data-sat="${s[0]}"><span class="v">${sat[s[0]]||5}</span></div>`).join("")}</section>
       <section class="panel"><h3>Disyuntiva de la semana para el Consejo</h3><textarea class="campo" id="cDis" rows="2" placeholder="La decisión que quieres llevar a la sesión (opcional)">${esc(c.disyuntiva||"")}</textarea></section>
       <section class="panel"><h3>Los 4 WOOPs</h3>${G("woops").map((w,i) => `<label class="f" style="margin-bottom:8px">${esc(w.nombre)}<input data-woop="${i}" value="${esc(w.nota)}" placeholder="Nota de la semana" autocomplete="off"></label>`).join("")}</section>
@@ -1161,7 +1239,8 @@ function alertas(){
         kerry: {paseos, alertas: al.filter(a => a.ctx==="kerry").map(a=>a.txt)},
         coches: cochesRep, pendientes_con_fecha: pend
       },
-      social: {conversaciones_sustantivas: sust, contactos_activados: activados, publicaciones: pubs}
+      social: {conversaciones_sustantivas: sust, contactos_activados: activados, publicaciones: pubs},
+      rumbo_12m: G("objetivos").map(o => { const a = valorActual(o); return {titulo:o.titulo, area:o.area, metrica:o.metrica, unidad:o.unidad||"", actual:a, meta:num(o.meta), direccion:o.dir, en_meta:enMeta(o,a), avance_pct:pctObj(o,a), cadencia:o.cadencia, proxima_revision:proxRev(o)}; })
     };
   }
   function toTxt(R){
@@ -1175,12 +1254,17 @@ function alertas(){
     L.push(`ECONÓMICA    Gasto ${e.gasto_semana_mxn.toLocaleString("es-MX")} · Presupuesto mes ${e.presupuesto_mes.gastado.toLocaleString("es-MX")}/${e.presupuesto_mes.asignado.toLocaleString("es-MX")}${e.deudas.length?" · "+e.deudas.map(x=>x.alias+": "+x.mensualidades_restantes+" pagos").join("; "):""}`);
     L.push(`OPERATIVA    Horas: ${horas} · Casa ${o.tareas_casa_cumplidas_pct}% · Kerry ${o.kerry.paseos} paseos${al.length?" · Alerta: "+al[0]:""}`);
     L.push(`SOCIAL       ${s.conversaciones_sustantivas} conversación(es) sustantiva(s) · ${s.publicaciones.length} publicación(es)`);
+    const rb = R.rumbo_12m || []; L.push(`RUMBO 12M    ${rb.filter(o=>o.en_meta).length}/${rb.length} objetivos en meta`);
     L.push(`PRESIDENCIA  Satisfacción: ${sat} · Disyuntiva: ${p.disyuntiva||"—"}`);
     return L.join("\n");
   }
   function guardarHist(R){ DB.reportes.push({id:nid(), generado:R.generado, semana:R.semana, json:R}); if (DB.reportes.length > 40) DB.reportes = DB.reportes.slice(-40); guardar("reportes", true); }
   function clicC(e){ const q = s => e.target.closest(s); let b;
     if (b = q("[data-cs]")) { ref = b.dataset.cs === "0" ? hoy() : mas(ref, +b.dataset.cs); pintaC(); return; }
+    if (q("[data-obn]")) return hojaObjetivo(null);
+    if (b = q("[data-obe]")) return hojaObjetivo(b.dataset.obe);
+    if (b = q("[data-obr]")) return hojaRevisar(b.dataset.obr);
+    if (q("[data-ics]")) { descarga("revisiones-consejo.ics", icsTexto(), "text/calendar;charset=utf-8"); return; }
     if (q("[data-pyn]")) return hojaProyecto(null);
     if (b = q("[data-pye]")) return hojaProyecto(b.dataset.pye);
     if (q("[data-ia]")) { const t = $("iNueva").value.trim(); if (!t) return; DB.ideas.push({id:nid(), texto:t}); guardar("ideas"); return; }
@@ -1209,6 +1293,33 @@ function alertas(){
     $("yOk").onclick = () => { if (!$("yN").value.trim()) { toast("Escribe el nombre"); return; } const n = {id:id||nid(), nombre:$("yN").value.trim(), estado:$("yE").value, avance:Math.min(100,Math.max(0,num($("yA").value))), proxima:$("yP").value.trim()};
       const i = DB.proyectos.findIndex(x => x.id === n.id); if (i>=0) DB.proyectos[i] = n; else DB.proyectos.push(n); cerrar(); if (guardar("proyectos")) toast("Proyecto guardado"); };
     if (id) dosPasos($("yDel"), () => { DB.proyectos = DB.proyectos.filter(x => x.id !== id); cerrar(); guardar("proyectos"); });
+  }
+  function hojaObjetivo(id){
+    const L = propio("objetivos"), o = id ? L.find(x => x.id === id) : {titulo:"",area:"",porque:"",metrica:"",unidad:"",base:0,meta:0,dir:"up",cadencia:"mensual",auto:"",actual:0}; if (!o) return;
+    abrir(cabeza(id ? "Editar meta" : "Nueva meta a 12 meses") + `
+      <label class="f">Título<input id="oT" value="${esc(o.titulo)}" autocomplete="off"></label>
+      <div class="dos"><label class="f">Dimensión<input id="oA" value="${esc(o.area)}" placeholder="Cuerpo, Dinero…" autocomplete="off"></label><label class="f">Ritmo de revisión<select id="oCad">${Object.keys(CADN).map(k => `<option value="${k}"${o.cadencia===k?" selected":""}>${CADN[k]}</option>`).join("")}</select></label></div>
+      <label class="f">Qué se mide<input id="oM" value="${esc(o.metrica)}" placeholder="Artículos terminados…" autocomplete="off"></label>
+      <label class="f">De dónde sale el dato<select id="oAuto">${AUTOS.map(a => `<option value="${a[0]}"${o.auto===a[0]?" selected":""}>${a[1]}</option>`).join("")}</select></label>
+      <div class="tres"><label class="f">Base<input id="oB" type="number" inputmode="decimal" value="${esc(o.base)}"></label><label class="f">Meta<input id="oMe" type="number" inputmode="decimal" value="${esc(o.meta)}"></label><label class="f">Unidad<input id="oU" value="${esc(o.unidad)}" placeholder="h, $, %"></label></div>
+      <label class="f">Voy bien cuando el número…<select id="oDir"><option value="up"${o.dir!=="down"?" selected":""}>Sube</option><option value="down"${o.dir==="down"?" selected":""}>Baja</option></select></label>
+      <label class="f">¿Por qué importa?<textarea id="oP" rows="2">${esc(o.porque)}</textarea></label>
+      <div class="aviso">Si eliges una fuente automática, el valor actual se calcula solo desde ese módulo; la base y la meta siguen siendo tuyas.</div>
+      <div class="row">${id ? '<button class="btn peligro" id="oDel">Eliminar</button>' : ""}<span style="flex:1"></span><button class="btn pri" id="oOk">Guardar</button></div>`);
+    $("oOk").onclick = () => { if (!$("oT").value.trim()) { toast("Escribe el título"); return; }
+      const prev = id ? L.find(x => x.id === id) : null;
+      const n = {id:id||nid(), titulo:$("oT").value.trim(), area:$("oA").value.trim(), metrica:$("oM").value.trim(), auto:$("oAuto").value, base:num($("oB").value), meta:num($("oMe").value), unidad:$("oU").value.trim(), dir:$("oDir").value, cadencia:$("oCad").value, porque:$("oP").value.trim(), actual:prev?num(prev.actual):0, ultimaRev:prev?prev.ultimaRev||"":"", historial:prev?prev.historial||[]:[]};
+      const i = L.findIndex(x => x.id === n.id); if (i>=0) L[i] = n; else L.push(n); cerrar(); if (guardar("objetivos")) toast("Meta guardada"); };
+    if (id) dosPasos($("oDel"), () => { DB.objetivos = propio("objetivos").filter(x => x.id !== id); cerrar(); guardar("objetivos"); });
+  }
+  function hojaRevisar(id){
+    const L = propio("objetivos"), o = L.find(x => x.id === id); if (!o) return; const auto = !!o.auto, a = valorActual(o);
+    abrir(cabeza("Revisar: " + o.titulo) + `<div class="aviso">${esc(o.metrica||"")} · meta ${o.dir==="down"?"≤ ":""}${esc(o.meta)} ${esc(o.unidad||"")} · ${esc(CADN[o.cadencia]||"")}</div>
+      ${auto ? `<div class="lin2"><span class="tx">Valor actual (automático)</span><span class="mon">${esc(fmtVal(a))} ${esc(o.unidad||"")}</span></div>` : `<label class="f">Valor actual<input id="rV" type="number" inputmode="decimal" value="${esc(o.actual)}"></label>`}
+      <label class="f">Nota de la revisión<textarea id="rN" rows="2" placeholder="¿Qué avanzó? ¿Qué sigue?"></textarea></label>
+      ${(o.historial||[]).length ? '<div class="sub">Revisiones anteriores</div>' + o.historial.slice(-5).reverse().map(x => `<div class="nt"><div><time>${esc(x.fecha)}</time>${esc(fmtVal(x.valor))} ${esc(o.unidad||"")}${x.nota?" — "+esc(x.nota):""}</div></div>`).join("") : ""}
+      <div class="row"><span style="flex:1"></span><button class="btn pri" id="rOk">Registrar revisión</button></div>`);
+    $("rOk").onclick = () => { if (!auto) o.actual = num($("rV").value); o.ultimaRev = hoy(); o.historial = o.historial || []; o.historial.push({fecha:hoy(), valor:valorActual(o), nota:$("rN").value.trim()}); if (o.historial.length > 60) o.historial = o.historial.slice(-60); cerrar(); if (guardar("objetivos")) toast("Revisión registrada"); };
   }
   MOD.consejo = {monta, pinta:pintaC};
 })();
