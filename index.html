@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1e3a5f">
+<meta name="theme-color" content="#1f3a2a">
 <title>Cockpit de Vida</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
@@ -12,13 +12,13 @@
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{
-  --bg:#dfe6f0; --surface:#f3f6fa; --sunken:#e6ecf4; --ink:#14243f; --soft:#41557a; --muted:#6f81a0;
-  --line:#c4cfdf; --navy:#1e3a5f; --on-navy:#f3f6fa; --ok:#1f7a4d; --warn:#9a6a00; --bad:#b3362d; --gold:#b98a14;
+  --bg:#e5ece1; --surface:#f2f7ee; --sunken:#dde7d7; --ink:#15231a; --soft:#3a5141; --muted:#697c6d;
+  --line:#c7d4c2; --navy:#7a2340; --on-navy:#f7edf0; --ok:#2f7d4f; --warn:#8a5a00; --bad:#b3362d; --gold:#9a2d4e;
   --display:"Space Grotesk","Segoe UI",system-ui,sans-serif; --body:"Inter","Segoe UI",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){ :root{
-  --bg:#0f1a2c; --surface:#172640; --sunken:#12203a; --ink:#e6ecf5; --soft:#b3c0d6; --muted:#8495b3;
-  --line:#2c3f60; --navy:#9dbbe6; --on-navy:#0f1a2c; --ok:#5fcf97; --warn:#e2b84f; --bad:#f08a80; --gold:#e0b84a; color-scheme:dark } }
+  --bg:#0e1710; --surface:#17221a; --sunken:#111b13; --ink:#e7efe6; --soft:#b1c3b4; --muted:#879a8a;
+  --line:#2a3a2d; --navy:#d98aa3; --on-navy:#141c16; --ok:#5fcf97; --warn:#e2b84f; --bad:#f08a80; --gold:#e59ab0; color-scheme:dark } }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
@@ -91,7 +91,7 @@ details.tips ol{margin:0;padding:0 14px 12px 34px;display:flex;flex-direction:co
 .red .nom{font-size:7.5px;fill:var(--ink);pointer-events:none}
 .red .nodo{cursor:pointer;stroke:var(--surface);stroke-width:1.5}
 .red .yo{fill:var(--navy)} .red .yot{fill:var(--on-navy);font-size:8px;font-weight:700}
-.velo{position:fixed;inset:0;background:rgba(10,18,32,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.velo{position:fixed;inset:0;background:rgba(8,16,10,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .hoja{background:var(--surface);width:100%;max-width:760px;max-height:92%;overflow-y:auto;border-radius:16px 16px 0 0;
   padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .hoja h2{font-family:var(--display);font-size:20px;margin:0;flex:1}
@@ -228,6 +228,19 @@ label.f textarea{resize:vertical;min-height:58px}
 .g-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}
 .g-pal{width:26px;height:26px;border-radius:6px;border:2px solid transparent;cursor:pointer;flex:none}
 .g-pal.on{border-color:var(--ink)}
+.lista-plan{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.lp{display:flex;align-items:center;gap:5px;padding:7px 9px;border-bottom:1px solid var(--line);min-width:0}
+.lp:last-child{border-bottom:0}
+.lp-a{background:color-mix(in srgb,var(--c) 13%,var(--surface))}
+.lp-a .g-nm{font-weight:700}
+.lp-s{padding-left:22px}
+.lp-t{padding-left:42px}
+.lp-t.done .g-nm{text-decoration:line-through;color:var(--muted)}
+.lp .g-nm{flex:1}
+.lp-meta{font-size:11px;color:var(--muted);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.lp-sp{width:28px;flex:none}
+.lp .g-ib{width:30px;height:30px;font-size:16px}
+.lp .g-cb{width:18px;height:18px;margin:0 3px}
 @media (min-width:700px){.velo{align-items:center}.hoja{border-radius:16px}}
 #gate{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 </style>
@@ -265,7 +278,7 @@ label.f textarea{resize:vertical;min-height:58px}
    Una sola fuente: Firestore.  users/{uid}/data/{coleccion} = {items:[...], updated}
    Sin datos sembrados en el código (solo catálogos editables) ni copia propia en localStorage.
    ============================================================ */
-const VERSION = "3.5";
+const VERSION = "3.6";
 const SCHEMA = 1;
 
 /* ▼▼▼ CONFIGURACIÓN DE FIREBASE: si usas otro proyecto, reemplaza este bloque ▼▼▼ */
@@ -353,8 +366,8 @@ function toast(m){ document.querySelectorAll(".toast").forEach(x => x.remove());
 function cerrar(){ $("capa").innerHTML = ""; }
 function abrir(html){ $("capa").innerHTML = '<div class="velo" id="velo"><div class="hoja" role="dialog" aria-modal="true">' + html + "</div></div>";
   $("velo").addEventListener("click", e => { if (e.target.id === "velo") cerrar(); }); }
-const cabeza = t => `<div class="cabeza"><h2>${esc(t)}</h2><button class="x" data-x aria-label="Cerrar">×</button></div>`;
-document.addEventListener("click", e => { if (e.target.closest("[data-x]")) cerrar(); });
+const cabeza = t => `<div class="cabeza"><h2>${esc(t)}</h2><button class="x" data-cerrar aria-label="Cerrar">×</button></div>`;
+document.addEventListener("click", e => { if (e.target.closest("[data-cerrar]")) cerrar(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
 function dosPasos(btn, fn){ btn.onclick = () => { if (btn.dataset.ok) fn(); else { btn.dataset.ok = "1"; btn.textContent = "Confirmar: eliminar"; } }; }
 function descarga(nombre, texto, tipo){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([texto], {type:tipo})); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); toast("Archivo descargado"); }
@@ -697,11 +710,12 @@ function alertas(){
   const durB = b => Math.max(0, mins(b.fin) - mins(b.ini));
 
   function monta(){
-    $("main").innerHTML = segHTML("tSeg",[["mes","Mes"],["areas","Áreas"],["pend","Pendientes"],["aj","Ajustes"]],sub) + '<div id="tv" class="col"></div>';
+    $("main").innerHTML = segHTML("tSeg",[["mes","Mes"],["plan","Plan"],["areas","Áreas"],["pend","Pendientes"],["aj","Ajustes"]],sub) + '<div id="tv" class="col"></div>';
     $("tSeg").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; sub = b.dataset.v; document.querySelectorAll("#tSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintaT(); };
     $("tv").onclick = clicT; $("tv").onchange = cambioT;
   }
-  function pintaT(){ if (!$("tv")) return; (({mes:vMes, areas:vAreas, pend:vPend, aj:vAj})[sub] || vMes)(); }
+  function vPlan(){ if (!$("gplan")) $("tv").innerHTML = '<div id="gplan"></div>'; PLAN.render($("gplan")); }
+  function pintaT(){ if (!$("tv")) return; (({mes:vMes, plan:vPlan, areas:vAreas, pend:vPend, aj:vAj})[sub] || vMes)(); }
 
   /* === agenda importada de Google Calendar (.ics) === */
   function fechaICS(v){ const m = v.match(/(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/); if (!m) return {fecha:"",hora:"",allday:true};
@@ -874,6 +888,7 @@ function alertas(){
       if (guardar("bloques", true) && guardar("pendientes")) toast("Pendiente agendado"); };
   }
   function clicT(e){
+    if (e.target.closest("#gplan")) return;
     if (clicFecha(e)) return; const q = s => e.target.closest(s); let b;
     if (b = q("[data-b]")) hojaAccion(b.dataset.b);
     else if (q("[data-nb]")) hojaBloque(null, sub === "aj" ? {rep:"semanal"} : null);
@@ -890,7 +905,7 @@ function alertas(){
     else if (b = q("[data-tq]")) { const l = propio("tipos"); if (l.length <= 1) { toast("Debe quedar al menos un tipo"); return; } l.splice(+b.dataset.tq, 1); guardar("tipos"); }
     else if (q("[data-json]")) descarga("actividades_" + hoy() + ".json", JSON.stringify({exportado:new Date().toISOString(), bloques:DB.bloques, tipos:G("tipos"), pendientes:DB.pendientes, dias:DB.dias}, null, 2), "application/json");
   }
-  function cambioT(e){ const t = e.target, ds = t.dataset;
+  function cambioT(e){ if (e.target.closest("#gplan")) return; const t = e.target, ds = t.dataset;
     if (ds.pok) { const p = DB.pendientes.find(x => x.id === ds.pok); if (p) { p.ok = t.checked; guardar("pendientes"); } }
     else if (ds.ing) cfgCambia(c => { c.ingreso = c.ingreso || {}; c.ingreso[ds.ing] = num(t.value); }, true);
     else if (ds.tc !== undefined) { propio("tipos")[+ds.tc].color = t.value; guardar("tipos", true); }
@@ -1197,10 +1212,10 @@ function alertas(){
 (function(){
   let ref = hoy(), sub = "semana";
   const rango = () => { const l = lunesDe(ref); return {ini:l, fin:mas(l,6)}; };
-  function monta(){ $("main").innerHTML = segHTML("kSeg",[["semana","Semana"],["metas","Metas 12m"],["plan","Plan"]],sub) + '<div id="cv" class="col"></div>';
+  function monta(){ $("main").innerHTML = segHTML("kSeg",[["semana","Semana"],["metas","Metas 12m"]],sub) + '<div id="cv" class="col"></div>';
     $("kSeg").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; sub = b.dataset.v; document.querySelectorAll("#kSeg button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintaC(); };
     $("cv").onclick = clicC; $("cv").onchange = cambioC; }
-  function pintaC(){ if (!$("cv")) return; if (sub === "plan") { if ($("gplan")) PLAN.render($("gplan")); else { $("cv").innerHTML = '<div id="gplan"></div>'; PLAN.render($("gplan")); } } else sub === "metas" ? vMetas() : vSemana(); }
+  function pintaC(){ if (!$("cv")) return; sub === "metas" ? vMetas() : vSemana(); }
 
   /* === objetivos a 12 meses (auto-enlazados a los demás módulos) === */
   const CADD = {semanal:7, quincenal:15, d21:21, mensual:30, bimensual:60};
@@ -1435,7 +1450,7 @@ const PLAN = (function(){
   const LV = [{k:"Ligera",c:"#6fbf8e",max:.5},{k:"Media",c:"#f2c14e",max:.85},{k:"Alta",c:"#f08a3c",max:1.0001},{k:"Sobrecargada",c:"#d62f3c",max:Infinity}];
   const MESF = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
   const MA = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"], DW = ["L","M","X","J","V","S","D"];
-  let pxd = 10, scrollL = null, selW = null, drag = null, hostRef = null, undo = [];
+  let pxd = 10, scrollL = null, selW = null, drag = null, hostRef = null, undo = [], mode = "crono";
   const r1 = n => Math.round(n*10)/10;
   /* --- estado --- */
   const P = () => DB.plan[0] || {cap:15, acts:[]};
@@ -1477,8 +1492,35 @@ const PLAN = (function(){
   const ib = (x,id,t) => `<button class="g-ib" data-x="${x}" data-id="${esc(id)}" title="${t}" aria-label="${t}">${x==="tog"?"":x==="addS"||x==="addT"?"＋":x==="ed"?"✎":x==="del"?"✕":""}</button>`;
   const car = it => `<button class="g-ib" data-x="tog" data-id="${esc(it.id)}" aria-label="Plegar">${it.open?"▾":"▸"}</button>`;
   /* --- render --- */
+  const toolbarHTML = () => `<div class="g-toolbar">
+    <div class="seg" id="gMode"><button data-mode="crono">Cronograma</button><button data-mode="lista">Lista</button></div>
+    <button class="btn ch pri" data-x="addA">+ Actividad</button>
+    <button class="btn ch" data-x="imp">Importar</button><button class="btn ch" data-x="exp">Exportar</button>
+    ${mode==="crono"?`<div class="seg" id="gZs"><button data-z="4">Mes</button><button data-z="10">Sem</button><button data-z="20">Día</button></div>
+      <button class="btn ch" data-x="today">Hoy</button><button class="btn ch" data-x="fold">Plegar</button>
+      <label class="aviso" style="display:inline-flex;gap:4px;align-items:center">Cap <input id="gCap" type="number" min="1" style="width:50px" value="${cap()}"> h/sem</label>`:``}
+    <input type="file" id="gFile" accept=".json,application/json" hidden></div>`;
+  function renderLista(host){
+    let h = "";
+    if (!P().acts.length) h = `<div class="g-empty">Sin plan todavía. Usa «Importar» para subir tu Gantt (.json), o «+ Actividad».</div>`;
+    for (const ac of P().acts){
+      h += `<div class="lp lp-a" style="--c:${esc(ac.color)}"><button class="g-ib" data-x="tog" data-id="${esc(ac.id)}" aria-label="Plegar">${ac.open?"▾":"▸"}</button><button class="g-sw" data-x="ed" data-id="${esc(ac.id)}" style="background:${esc(ac.color)}" aria-label="Color"></button><input class="g-nm" data-id="${esc(ac.id)}" value="${esc(ac.name)}"><button class="g-ib" data-x="addS" data-id="${esc(ac.id)}" title="Subactividad" aria-label="Subactividad">＋</button><button class="g-ib" data-x="del" data-id="${esc(ac.id)}" title="Eliminar" aria-label="Eliminar">✕</button></div>`;
+      if (!ac.open) continue;
+      for (const s of (ac.subs||[])){ const has = s.tasks && s.tasks.length, sp = subSpan(s), hrs = has ? s.tasks.reduce((x,t)=>x+hoursOf(t),0) : hoursOf(s);
+        h += `<div class="lp lp-s" style="--c:${esc(ac.color)}">${has?`<button class="g-ib" data-x="tog" data-id="${esc(s.id)}" aria-label="Plegar">${s.open?"▾":"▸"}</button>`:'<span class="lp-sp"></span>'}<input class="g-nm" data-id="${esc(s.id)}" value="${esc(s.name)}"><span class="lp-meta">${sp?esc(fCorta(sp[0]))+(sp[1]!==sp[0]?"–"+esc(fCorta(sp[1])):""):""}${hrs?" · "+r1(hrs)+"h":""}</span><button class="g-ib" data-x="addT" data-id="${esc(s.id)}" title="Tarea" aria-label="Tarea">＋</button><button class="g-ib" data-x="ed" data-id="${esc(s.id)}" title="Editar" aria-label="Editar">✎</button><button class="g-ib" data-x="del" data-id="${esc(s.id)}" title="Eliminar" aria-label="Eliminar">✕</button></div>`;
+        if (!s.open || !has) continue;
+        for (const t of s.tasks){
+          h += `<div class="lp lp-t${t.done?" done":""}" style="--c:${esc(ac.color)}"><input type="checkbox" class="g-cb" data-x="tdone" data-id="${esc(t.id)}" ${t.done?"checked":""} aria-label="Hecha"><input class="g-nm" data-id="${esc(t.id)}" value="${esc(t.name)}"><span class="lp-meta">${(t.start&&t.end)?esc(fCorta(t.start))+(t.end!==t.start?"–"+esc(fCorta(t.end)):""):"sin fecha"}${t.hours?" · "+r1(t.hours)+"h":""}</span><button class="g-ib" data-x="ed" data-id="${esc(t.id)}" title="Editar" aria-label="Editar">✎</button><button class="g-ib" data-x="del" data-id="${esc(t.id)}" title="Eliminar" aria-label="Eliminar">✕</button></div>`;
+        }
+      }
+    }
+    host.innerHTML = toolbarHTML() + `<div class="lista-plan">${h}</div>`
+      + `<div class="g-leg"><span>Toca ✎ para fechas y horas · ＋ agrega · ✕ elimina. En «Cronograma» mueves las barras.</span></div>`;
+    bind(host, null, 0);
+  }
   function render(host){
     hostRef = host; ensure();
+    if (mode === "lista"){ renderLista(host); return; }
     const w = win(), start = w.start, ND = w.ND, NW = w.NW, p = pxd, total = ND*p;
     const W = weekLoad(start, NW), tIdx = di(start, hoy());
     const mx = Math.max(cap()*1.4, ...W.map(x=>x.h), 1), H = 52;
@@ -1502,14 +1544,7 @@ const PLAN = (function(){
         }
       }
     }
-    host.innerHTML = `
-      <div class="g-toolbar">
-        <button class="btn ch pri" data-x="addA">+ Actividad</button>
-        <div class="seg" id="gZs"><button data-z="4">Mes</button><button data-z="10">Sem</button><button data-z="20">Día</button></div>
-        <button class="btn ch" data-x="today">Hoy</button><button class="btn ch" data-x="fold">Plegar</button>
-        <label class="aviso" style="display:inline-flex;gap:4px;align-items:center">Cap <input id="gCap" type="number" min="1" style="width:50px" value="${cap()}"> h/sem</label>
-        <button class="btn ch" data-x="imp">Importar</button><button class="btn ch" data-x="exp">Exportar</button>
-        <input type="file" id="gFile" accept=".json,application/json" hidden></div>
+    host.innerHTML = toolbarHTML() + `
       <div class="g-sum">Esta semana <b>${r1(W[cw].h)} h</b> de ${cap()} · ${W[cw].h?lvl(W[cw].h).k.toLowerCase():"libre"} · próximas 4 sem. <b>${avg} h</b> en promedio</div>
       <div class="g-wrap" id="gScroll"><div class="g-inner" style="width:${GLW+total}px;--gtw:${total}px;--gpd:${p}px">
         <div class="g-head">
@@ -1533,6 +1568,7 @@ const PLAN = (function(){
   function bind(host, start, ND){
     const sc = host.querySelector("#gScroll");
     host.onclick = e => {
+      const md = e.target.closest("[data-mode]"); if (md){ mode = md.dataset.mode; render(host); return; }
       const z = e.target.closest("[data-z]"); if (z){ setZoom(+z.dataset.z); return; }
       const wv = e.target.closest("[data-w]"); if (wv){ selW = selW===+wv.dataset.w ? null : +wv.dataset.w; render(host); return; }
       const bb = e.target.closest("[data-x]"); if (!bb) return; const x = bb.dataset.x, id = bb.dataset.id, o = id?find(id):null;
@@ -1556,6 +1592,8 @@ const PLAN = (function(){
     host.querySelector("#gFile").onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
       rd.onload = () => { try { const d = JSON.parse(String(rd.result)); if (!d || !Array.isArray(d.acts)) throw 0; pushUndo(); ensure(); DB.plan[0].acts = d.acts; if (d.cap) DB.plan[0].cap = d.cap; save(); toast("Plan importado"); }
         catch(err){ toast("Ese archivo no es un plan (.json) válido"); } }; rd.readAsText(f); };
+    host.querySelectorAll("#gMode button").forEach(bn => bn.classList.toggle("on", bn.dataset.mode === mode));
+    if (!sc) return;
     sc.onpointerdown = e => onDown(e, start);
     sc.onpointermove = e => onMove(e);
     sc.onpointerup = e => onUp(e, host, start);
@@ -1594,7 +1632,8 @@ const PLAN = (function(){
       + (o.t==="a" ? `<label class="f">Color</label><div class="row" id="ePal">${PAL.map(c=>`<button class="g-pal${c===col?" on":""}" data-c="${c}" style="background:${c}" aria-label="Color"></button>`).join("")}</div>` : "")
       + (leaf ? `<div class="dos"><label class="f">Inicio<input id="eS" type="date" value="${esc(it.start||"")}"></label><label class="f">Fin<input id="eE" type="date" value="${esc(it.end||"")}"></label></div><label class="f">Horas totales<input id="eH" type="number" min="0" step="0.5" value="${esc(it.hours??"")}" placeholder="Ej. 6"></label>` : (o.t==="s" ? `<div class="aviso">Sus fechas y horas se calculan de sus ${it.tasks.length} tareas.</div>` : ""))
       + (o.t==="t" ? `<label class="chk"><input type="checkbox" id="eD" ${it.done?"checked":""}> Hecha</label>` : "")
-      + `<div class="row">${leaf&&it.start?'<button class="btn ch" id="eClr">Quitar fechas</button>':""}<span style="flex:1"></span><button class="btn pri" id="eOk">Guardar</button></div>`);
+      + `<div class="row"><button class="btn ch peligro" id="eDel">Eliminar</button>${leaf&&it.start?'<button class="btn ch" id="eClr">Quitar fechas</button>':""}<span style="flex:1"></span><button class="btn pri" id="eOk">Guardar</button></div>`);
+    $("eDel").onclick = () => { cerrar(); dlgDel(id); };
     if (o.t==="a") $("ePal").onclick = ev => { const b = ev.target.closest("[data-c]"); if (!b) return; col = b.dataset.c; $("ePal").querySelectorAll(".g-pal").forEach(x => x.classList.toggle("on", x.dataset.c===col)); };
     if (leaf && it.start) $("eClr").onclick = () => { pushUndo(); delete it.start; delete it.end; delete it.hours; cerrar(); save(); };
     $("eOk").onclick = () => { pushUndo(); it.name = $("eN").value.trim() || it.name; if (o.t==="a") it.color = col;
